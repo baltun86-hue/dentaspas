@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="dentaspas-version" content="1.3.2">
+<meta name="format-detection" content="telephone=no">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ДентаСпас">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<script>
+// Safari can ignore viewport scale limits. Leave single-touch scrolling and taps alone.
+(() => {
+  const preventZoom = event => {
+    if (event.cancelable && (!event.touches || event.touches.length > 1)) event.preventDefault();
+  };
+  for (const type of ["gesturestart", "gesturechange", "touchstart", "touchmove"]) {
+    document.addEventListener(type, preventZoom, {capture:true, passive:false});
+  }
+})();
+</script>
+<script>
+/* Применяем настройку до первой отрисовки страницы. */
+const themeKey = 'dent-theme-v1';
+let themeChoice = 'system', themeUnsaved = false;
+function applyTheme(mode) {
+  themeChoice = mode === 'dark' || mode === 'light' ? mode : 'system';
+  const root = document.documentElement;
+  if (themeChoice === 'system') root.removeAttribute('data-theme');
+  else root.dataset.theme = themeChoice;
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+    const dark = themeChoice === 'system' ? meta.media.includes('dark') : themeChoice === 'dark';
+    meta.content = dark ? '#000000' : '#f2f2f7';
+  }
+}
+function selectTheme(mode) {
+  applyTheme(mode);
+  try { localStorage.setItem(themeKey, themeChoice); themeUnsaved = false; }
+  catch { themeUnsaved = true; }
+  const note = document.getElementById('themeNotice');
+  if (note) note.hidden = !themeUnsaved;
+}
+try { applyTheme(localStorage.getItem(themeKey)); } catch { applyTheme('system'); }
+</script>
+<style>
+/* Safari: системные safe areas. В приложении WKWebView уже расположен внутри safe area. */
+:root{box-sizing:border-box;
+  padding-top:var(--sa-top,env(safe-area-inset-top,0px));
+  padding-bottom:var(--sa-bottom,env(safe-area-inset-bottom,0px))}
+html{scroll-padding-top:calc(48px + var(--sa-top,env(safe-area-inset-top,0px)));-webkit-text-size-adjust:100%}
+body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+/* Кнопки — как нативные: без задержки, без выделения текста и меню долгого нажатия */
+button,a,.row{touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+</style>
+<title>ДентаСпас</title>
+<style>
+/* Оформление в духе iOS: сгруппированные списки, полупрозрачная навигация, системные цвета */
+:root{
+  --bg:#f2f2f7; --cell:#ffffff; --fill:#e9e9ee; --label:#000000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3);
+  --sep:rgba(60,60,67,.29); --bar:rgba(249,249,249,.78);
+  --red:#ff3b30; --red-tint:rgba(255,59,48,.12); --orange:#ff9500; --orange-tint:rgba(255,149,0,.14);
+  --green:#34c759; --green-tint:rgba(52,199,89,.14); --blue:#007aff; --blue-tint:rgba(0,122,255,.1);
+  --indigo:#5856d6; --teal:#30b0c7; --pink:#ff2d55; --purple:#af52de; --gray:#8e8e93;
+  --r:12px; --font:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;
+  --ease:cubic-bezier(.32,.72,0,1);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#000000; --cell:#1c1c1e; --fill:#2c2c2e; --label:#ffffff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3);
+  --sep:rgba(84,84,88,.6); --bar:rgba(22,22,24,.78);
+  --red:#ff453a; --red-tint:rgba(255,69,58,.18); --orange:#ff9f0a; --orange-tint:rgba(255,159,10,.18);
+  --green:#30d158; --green-tint:rgba(48,209,88,.16); --blue:#0a84ff; --blue-tint:rgba(10,132,255,.18);
+  --indigo:#5e5ce6; --teal:#40c8e0; --pink:#ff375f; --purple:#bf5af2; --gray:#8e8e93; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#000000; --cell:#1c1c1e; --fill:#2c2c2e; --label:#ffffff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3);
+  --sep:rgba(84,84,88,.6); --bar:rgba(22,22,24,.78);
+  --red:#ff453a; --red-tint:rgba(255,69,58,.18); --orange:#ff9f0a; --orange-tint:rgba(255,159,10,.18);
+  --green:#30d158; --green-tint:rgba(48,209,88,.16); --blue:#0a84ff; --blue-tint:rgba(10,132,255,.18);
+  --indigo:#5e5ce6; --teal:#40c8e0; --pink:#ff375f; --purple:#bf5af2; --gray:#8e8e93; color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);touch-action:pan-x pan-y}
+body{color:var(--label);font:17px/1.35 var(--font);letter-spacing:-.022em;padding-block:0 40px;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;letter-spacing:inherit}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--sa-top,env(safe-area-inset-top,0px));z-index:10;background:var(--bar);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%)}
+
+/* навигационная панель */
+.nav{position:sticky;top:var(--sa-top,env(safe-area-inset-top,0px));z-index:5;background:var(--bar);
+  backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
+  border-bottom:.5px solid var(--sep);
+  padding-left:max(8px,var(--sa-left,env(safe-area-inset-left,0px)));padding-right:max(16px,var(--sa-right,env(safe-area-inset-right,0px)))}
+.nav-in{max-width:600px;margin:0 auto;height:48px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.nav h1{font-size:17px;font-weight:600;margin:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
+.navback{color:var(--blue);display:flex;align-items:center;gap:2px;min-height:44px;padding:0 8px;justify-self:start}
+.navback svg{width:13px;height:22px}
+.nav.home{border-bottom-color:transparent}
+
+.page{max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:22px;
+  padding-left:max(16px,var(--sa-left,env(safe-area-inset-left,0px)));padding-right:max(16px,var(--sa-right,env(safe-area-inset-right,0px)));padding-block:6px 0;min-width:0}
+.large{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.025em;margin:4px 0 0;text-wrap:balance}
+.lead{color:var(--label2);font-size:15px;letter-spacing:-.01em;margin:4px 0 0}
+
+/* секции */
+.sec{display:flex;flex-direction:column;gap:7px}
+.sec-h{font-size:13px;text-transform:uppercase;letter-spacing:.02em;color:var(--label2);margin:0 0 0 16px}
+.sec-f{font-size:13px;color:var(--label2);margin:0 16px;letter-spacing:-.005em}
+.group{background:var(--cell);border-radius:var(--r);overflow:hidden}
+
+/* строка списка */
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 14px 8px 16px;text-align:left;position:relative;transition:background-color .2s}
+.row:active{background:var(--fill);transition:none}
+.row + .row::before{content:"";position:absolute;top:0;right:0;left:60px;border-top:.5px solid var(--sep)}
+.ico{flex:none;width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:#fff}
+.ico svg{width:18px;height:18px}
+.rt{flex:1;min-width:0}
+.rt b{display:block;font-weight:400}
+.rt span{display:block;font-size:14px;color:var(--label2);letter-spacing:-.01em}
+.chev{flex:none;width:8px;height:14px;color:var(--label3)}
+
+/* вызов */
+.call{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.callb{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;border-radius:var(--r);background:var(--red-tint);color:var(--red);
+  text-decoration:none;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;transition:transform .1s ease-out}
+.callb:active{transform:scale(.97)}
+.callb small{font-size:13px;font-weight:500;opacity:.8}
+.callb svg{width:18px;height:18px}
+
+/* главная кнопка */
+.arrest{display:flex;align-items:center;gap:14px;width:100%;min-height:78px;border-radius:16px;background:var(--red);color:#fff;padding:14px 16px;text-align:left;
+  transition:transform .12s ease-out;box-shadow:0 6px 18px -8px var(--red)}
+.arrest:active{transform:scale(.975)}
+.arrest .ai{flex:none;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center}
+.arrest .ai svg{width:24px;height:24px}
+.arrest b{display:block;font-size:19px;font-weight:600}
+.arrest span span{font-size:14px;opacity:.9;letter-spacing:-.01em}
+
+/* шаги */
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:26px 1fr;gap:12px;padding:12px 16px;position:relative;align-items:start}
+.steps li + li::before{content:"";position:absolute;top:0;right:0;left:54px;border-top:.5px solid var(--sep)}
+.steps li::after{content:counter(s);grid-column:1;grid-row:1;width:26px;height:26px;border-radius:50%;background:var(--fill);color:var(--label);
+  display:grid;place-items:center;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.steps li > span{grid-column:2;grid-row:1}
+.steps b{font-weight:600}
+
+.signs{padding:14px 16px;font-size:16px;letter-spacing:-.015em}
+.signs b{font-weight:600}
+.key{background:var(--red-tint);border-radius:var(--r);padding:14px 16px;color:var(--label)}
+.key .k-l{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--red)}
+.key .k-v{display:block;font-size:24px;font-weight:700;letter-spacing:-.02em;color:var(--red);margin:2px 0 4px}
+.key .k-n{font-size:15px;color:var(--label2)}
+.note{display:flex;gap:12px;border-radius:var(--r);padding:12px 14px;font-size:15px;letter-spacing:-.01em}
+.note svg{flex:none;width:20px;height:20px;margin-top:1px}
+.note.warn{background:var(--orange-tint)} .note.warn svg{color:var(--orange)}
+.note.ok{background:var(--green-tint)} .note.ok svg{color:var(--green)}
+.note.tip{background:var(--blue-tint)} .note.tip svg{color:var(--blue)}
+
+/* СЛР */
+.ringwrap{display:grid;place-items:center;padding:8px 0 0}
+.ring{position:relative;width:min(240px,70vw);aspect-ratio:1;max-width:100%}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .trk{fill:none;stroke:var(--fill);stroke-width:12}
+.ring .bar{fill:none;stroke:var(--red);stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .3s}
+.ring .bar.due{stroke:var(--orange)}
+.roles{display:grid;gap:8px}.role{padding:12px 14px;background:var(--cell);border-radius:var(--r);overflow-wrap:anywhere}
+.role strong{display:block;margin-bottom:3px}.role.emergency{border-inline-start:4px solid var(--red)}
+.dispatch{display:grid;gap:8px}.dispatch p{margin:0}.dispatch details{background:var(--cell);border-radius:var(--r);padding:3px 14px 8px}
+.dispatch summary{cursor:pointer;min-height:44px;padding-block:11px;font-weight:600}.dispatch address{font-style:normal;overflow-wrap:anywhere}
+.extraLinks{display:grid;gap:7px}.extraLinks button{text-align:left;padding:9px 14px;min-height:44px;border-radius:var(--r);background:var(--cell);color:var(--blue)}
+.srcDetails{font-size:13px;color:var(--label2);padding:0 12px}.srcDetails summary{min-height:44px;padding-block:12px;cursor:pointer}
+.safety{font-size:13px;color:var(--label2);margin:7px 0 0}.doseMarks{margin:4px 0 0;padding-inline-start:24px}.doseActions{margin-block:8px}.doseActions .btn{padding:8px}
+
+.ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.ring-c .v{font-size:52px;font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.ring-c .l{font-size:14px;color:var(--label2)}
+.ring-c .due{color:var(--orange);font-weight:600}
+.pulse{width:14px;height:14px;border-radius:50%;background:var(--red);margin-bottom:8px;opacity:.35;transition:transform .09s ease-out,opacity .09s}
+.emergencyActions{display:grid;gap:8px}
+.quickAssess{display:grid;grid-template-columns:38px minmax(0,1fr) 18px;align-items:center;gap:12px;width:100%;min-height:76px;padding:12px 14px;text-align:left;border:2px solid #396589;border-radius:16px;background:#173752;color:#fff}
+.quickAssess:active{background:#234c70}
+.quickAssess:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:16px}
+.quickAssess .qa-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#345874}
+.quickAssess .qa-icon svg{width:20px;height:20px}
+.quickAssess .qa-copy{display:grid;gap:2px;min-width:0}
+.quickAssess .qa-copy b{font-size:19px;line-height:1.15}
+.quickAssess .qa-copy small{color:#e1edf7;font-size:14px;line-height:1.25}
+.quickAssess .qa-arrow{font-size:25px;line-height:1;text-align:right;font-weight:700}
+@media (forced-colors:active){.quickAssess{border:2px solid ButtonText}}
+.cprQuick{display:grid;gap:8px}.cprQuick .btn{width:100%;padding-inline:10px}
+.cprQuick .sec-f{margin-inline:0}
+.pulse.on{transform:scale(1.7);opacity:1;transition:none}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.stat{padding:12px 16px}
+.stat + .stat{border-left:.5px solid var(--sep)}
+.stat .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat .l{font-size:13px;color:var(--label2)}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{min-height:52px;border-radius:var(--r);font-weight:600;font-size:17px;transition:transform .1s ease-out}
+.btn:active{transform:scale(.97)}
+.btn.fill{background:var(--red);color:#fff;grid-column:1/-1}
+.btn.tint{background:var(--cell);color:var(--blue)}
+
+/* форма */
+.frow{display:flex;flex-direction:column;gap:2px;padding:10px 16px;position:relative}
+.frow + .frow::before{content:"";position:absolute;top:0;right:0;left:16px;border-top:.5px solid var(--sep)}
+.frow label{font-size:13px;color:var(--label2)}
+.frow input{border:0;background:none;color:var(--label);font:inherit;padding:4px 0;min-height:44px;font-size:max(16px,1em)}
+.frow input::placeholder{color:var(--label3)}
+.info{padding:2px 0}
+.info .frow b{font-weight:400}
+
+.foot{font-size:12px;color:var(--label2);text-align:center;margin:4px 16px 0;letter-spacing:0}
+
+.about{padding:16px;display:flex;flex-direction:column;gap:10px;font-size:16px;letter-spacing:-.015em}
+.about p{margin:0}
+.about ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.about .src{font-size:13px;color:var(--label2)}
+.about a{color:var(--blue);text-decoration:none;-webkit-user-select:text!important;user-select:text!important}
+.fb{border-top:.5px solid var(--sep);padding-top:10px;display:flex;flex-direction:column;gap:2px}
+.linkbtn{color:var(--blue);font-size:13px;min-height:44px;align-self:center}
+@media (prefers-reduced-transparency:reduce){.nav,body::before{background:var(--cell);backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media (prefers-reduced-motion:reduce){.pulse,.ring .bar{transition:none}}
+
+
+.page{gap:20px;padding-top:12px;padding-left:max(20px,var(--sa-left,env(safe-area-inset-left,0px)));padding-right:max(20px,var(--sa-right,env(safe-area-inset-right,0px)))}
+.large{font-size:clamp(30px,8vw,36px);line-height:1.12}
+.lead{font-size:16px;line-height:1.4}
+.sec-h{font-weight:600;letter-spacing:.04em}
+.row{min-height:64px}
+.row .rt b{font-weight:500;line-height:1.25}
+.row .rt span{line-height:1.3;margin-top:2px}
+.quickAssess{border:0;background:#173752;min-height:84px}
+.arrest{box-shadow:none;min-height:72px}
+.callb{min-height:56px;background:var(--cell);border:1px solid var(--red);font-size:19px}
+.callb small{font-size:14px}
+.dispatch>address{font-size:15px;line-height:1.4;color:var(--label2);font-style:normal;padding-inline:4px}
+@media (min-width:700px){.page,.nav-in{max-width:680px}.page{padding-inline:28px}.emergencyActions{grid-template-columns:1fr 1fr}.emergencyActions>*{min-width:0}}
+@media (prefers-contrast:more){:root{--label2:#34343b;--sep:#777780}.row+.row::before{border-top-width:1px}.bottom-inner{border-width:2px}.quickAssess{outline:2px solid currentColor}.callb{border-width:2px}}
+@media (prefers-color-scheme:dark) and (prefers-contrast:more){:root:not([data-theme="light"]){--label2:#e1e1e7;--sep:#aaaab1}}
+@media (prefers-reduced-transparency:reduce){.bottom-nav{background:var(--cell);backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media (prefers-reduced-motion:reduce){.arrest,.quickAssess,.callb,.btn{transition:none}}
+/* Навигация для iPhone. Системные отступы учитываются один раз. */
+:root{
+ --top-inset:var(--sa-top,env(safe-area-inset-top,0px));
+ --bottom-inset:var(--sa-bottom,env(safe-area-inset-bottom,0px));
+ --gutter-l:max(16px,var(--sa-left,env(safe-area-inset-left,0px)));
+ --gutter-r:max(16px,var(--sa-right,env(safe-area-inset-right,0px)));
+ --ink:#173752;--muted:#505b6c;--selected:#005dc6;--urgent:#c72c31;
+ --glass:rgba(255,255,255,.92);--rim:rgba(29,55,80,.11);--active-bg:#e4efff;
+ --bottom-height:calc(64px + max(10px,var(--bottom-inset)));
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+ --ink:#f4f7ff;--muted:#c1c7d1;--selected:#80bdff;--urgent:#ff7973;
+ --glass:rgba(32,34,39,.94);--rim:rgba(255,255,255,.16);--active-bg:#163858
+}}
+:root[data-theme=dark]{
+ --ink:#f4f7ff;--muted:#c1c7d1;--selected:#80bdff;--urgent:#ff7973;
+ --glass:rgba(32,34,39,.94);--rim:rgba(255,255,255,.16);--active-bg:#163858
+}
+html{padding-bottom:0;scroll-padding-bottom:calc(var(--bottom-height) + 10px);scroll-padding-top:calc(var(--top-inset) + 60px)}
+body{padding-bottom:calc(var(--bottom-height) + 16px)}
+body::before{background:var(--bg);pointer-events:none}
+#nav.home{display:none}
+.nav{padding:0 var(--gutter-r) 0 var(--gutter-l);background:var(--bg);border:0}
+.nav-in{grid-template-columns:44px minmax(0,1fr) 44px;min-height:54px;height:auto;gap:6px;padding-block:5px}
+.nav h1{color:var(--label);max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:18px;text-wrap:balance}
+.navback,.brand-info{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--cell);color:var(--ink);box-shadow:0 1px 5px #112b4810,inset 0 0 0 1px var(--rim);padding:0}
+.navback svg{width:11px;height:18px;margin-right:2px}
+.brand-info svg{width:23px;height:23px}
+.brand-row{display:flex;align-items:center;gap:11px}
+.brand-row .large{font-size:clamp(24px,7vw,32px);line-height:1.15;letter-spacing:-.04em;margin:0;color:var(--ink);overflow-wrap:anywhere}
+.brand-mark{border-radius:23%;width:42px;height:42px;flex-shrink:0}
+.brand-info{margin-left:auto;flex:none}
+#nav.home+.page{padding-top:16px}
+.page{min-width:0}
+.navback:active,.brand-info:active{background:var(--fill)}
+.bottom-nav{position:fixed;inset:auto 0 0;z-index:9;pointer-events:auto;
+ padding:0 var(--gutter-r) max(10px,var(--bottom-inset)) var(--gutter-l);
+ background:linear-gradient(to top,var(--bg) var(--bottom-inset),transparent 100%);border:none;box-shadow:none}
+.bottom-inner{pointer-events:auto;max-width:500px;margin-inline:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;
+ padding:5px;background:var(--glass);border-radius:34px;border:1px solid var(--rim);
+ box-shadow:0 4px 18px rgba(10,30,58,.12),0 1px 3px #102f4810;
+ -webkit-backdrop-filter:blur(24px) saturate(155%);backdrop-filter:blur(24px) saturate(155%)}
+.bottom-tab{min-width:0;min-height:50px;padding:4px 1px;display:grid;justify-items:center;align-content:center;gap:3px;
+ border-radius:27px;color:var(--muted);font-size:.75rem;line-height:1.15;font-weight:600;letter-spacing:-.012em;overflow-wrap:anywhere}
+.bottom-tab svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.bottom-tab[aria-current=page]{color:var(--selected);background:var(--active-bg);font-weight:700}
+#bottom-home[aria-current] svg{fill:currentColor;stroke-width:1.3}
+#bottom-home[aria-current] .door{fill:var(--active-bg);stroke:none}
+#bottom-cpr,#bottom-call{color:var(--urgent)}
+#bottom-cpr[aria-current],#bottom-call[aria-current]{background:var(--red-tint)}
+#bottom-cpr svg,#bottom-call svg{fill:currentColor;stroke-width:1}
+#bottom-cpr svg .trace{fill:none;stroke:var(--cell);stroke-width:1.8}
+.bottom-tab:active{background:var(--fill)}
+@media(max-width:359px){
+ .bottom-nav{padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}.bottom-tab{font-size:.703125rem}
+ .brand-row{gap:8px}.brand-mark{width:36px;height:36px}
+}
+@media(orientation:landscape) and (max-height:510px){
+ .bottom-tab{display:flex;justify-content:center;align-items:center;gap:6px;min-height:44px}
+ .bottom-nav{padding-bottom:max(5px,var(--bottom-inset))}
+ .bottom-inner{padding:3px}.nav-in{min-height:46px;padding-block:1px}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ .bottom-inner{background:var(--cell);backdrop-filter:none;-webkit-backdrop-filter:none}
+ .bottom-tab[aria-current]{outline:1.5px solid currentColor}
+}
+@media(forced-colors:active){.bottom-tab[aria-current]{outline:2px solid Highlight}}
+:root[data-theme="light"]{color-scheme:light}
+@media (prefers-contrast:more){:root[data-theme="dark"]{--label2:#e1e1e7;--sep:#aaaab1}}
+.theme-list{border:0;min-width:0;margin:0;padding:0}
+.theme-list legend{padding:0 0 7px;color:var(--muted)}
+.theme-row{display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 16px;position:relative;cursor:pointer;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
+.theme-row+.theme-row::before{content:"";position:absolute;inset:0 0 auto 50px;border-top:1px solid var(--rim)}
+.theme-row:active{background:var(--fill)}
+.theme-row input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
+.theme-row svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
+.theme-row .tick{visibility:hidden;margin-left:auto;stroke-width:2.7}
+.theme-row input:checked~svg{color:var(--selected)}
+.theme-row input:checked~.tick{visibility:visible}
+.theme-row input:checked~span{font-weight:600}
+.theme-row input:focus-visible~span{outline:2px solid var(--selected);outline-offset:3px;border-radius:4px}
+#themeNotice{margin-top:8px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="nav" class="nav home"><div class="nav-in"><span id="navL"></span><h1 id="navT"></h1><span></span></div></div>
+<main id="app" class="page">
+  <div><div class="brand-row"><img class="brand-mark" src="./apple-touch-icon.png" width="42" height="42" alt="" aria-hidden="true"><h1 class="large">ДентаСпас</h1><button class="brand-info" type="button" aria-label="О приложении и источниках" onclick="go('about')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M11 11.1h1.3v5.1m-1.4 0h2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="7.8" r="1.18" fill="currentColor" stroke="none"/></svg></button></div></div>
+  <p class="sec-f" style="margin:0 0 9px">Для проверки командой. Не утверждено для клинического применения.</p><div class="emergencyActions">
+  <button class="quickAssess" id="homeAssess" type="button" onclick="go('response')"><span class="qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 5.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6zM13 17h-2v-6h2z"></path></svg></span><span class="qa-copy"><b>Не отвечает</b><small>Проверить дыхание · взрослый или ребёнок</small></span><span class="qa-arrow" aria-hidden="true">›</span></button>
+  <button class="arrest" id="homeCpr" onclick="go('cpr')"><span class="ai" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3.1 4.5 6.8 4.5c2 0 3.6 1.1 4.6 2.6.2.3.6.3.8 0 1-1.5 2.6-2.6 4.6-2.6 3.7 0 5.9 3.8 4.4 7.2C19.5 16.4 12 21 12 21z"></path></svg></span><span><b>СЛР и метроном</b><span>Взрослый · 110 уд/мин</span></span></button>
+  </div>
+  <div class="dispatch"><div class="call"><a class="callb" href="tel:103" aria-label="Позвонить 103, скорая помощь"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"></path></svg></span>103 <small>скорая</small></a><a class="callb" href="tel:112" aria-label="Позвонить 112, единый номер"><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"></path></svg></span>112 <small>единый</small></a></div>
+    <details><summary>Что сказать диспетчеру и бригаде</summary>
+    <p>Адрес, вход и этаж; что произошло и когда; реагирует ли пациент и как дышит; что уже сделали. Если есть свободный коллега, попросите встретить бригаду.</p>
+    </details></div>
+  <div class="sec"><p class="sec-h">Начните с того, что видите</p><div class="group">
+  <button class="row" onclick="go('choke')"><span class="ico" aria-hidden="true" style="background:var(--red)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="7" r="3.5"></circle><path d="M12 11v10M8 21h8"></path></svg></span><span class="rt"><b>Подавился</b><span>Не может говорить, дышать или эффективно кашлять</span></span><span aria-hidden="true"><svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"></path></svg></span></button>
+  <button class="row" onclick="go('la')"><span class="ico" aria-hidden="true" style="background:var(--indigo)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4m-6-2 4 4M14 6l4 4-9 9H5v-4zM5 19l-3 3M10 10l2 2m-5 1 2 2"></path></svg></span><span class="rt"><b>После укола стало плохо</b><span>Отёк, осиплость, одышка, обморок или судороги</span></span><span aria-hidden="true"><svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"></path></svg></span></button>
+  <button class="row" onclick="go('anaph')"><span class="ico" aria-hidden="true" style="background:var(--red)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"></path></svg></span><span class="rt"><b>Подозрение на анафилаксию</b><span>Адреналин в/м немедленно; коллега вызывает СМП</span></span><span aria-hidden="true"><svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"></path></svg></span></button>
+  <button class="row" onclick="go('all')"><span class="ico" aria-hidden="true" style="background:var(--blue)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 5.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6zM13 17h-2v-6h2z"></path></svg></span><span class="rt"><b>Другие ситуации</b><span>Все 14 карточек, включая боль в груди и инсульт</span></span><span aria-hidden="true"><svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"></path></svg></span></button>
+  </div></div>
+  <div class="sec"><p class="sec-h">Где что лежит</p><div class="group"><button class="row" onclick="go('clinic')"><span class="ico" aria-hidden="true" style="background:var(--blue)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"></path></svg></span><span class="rt"><b>Наша клиника</b><span>Укажите, где адреналин и АНД</span></span><svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"></path></svg></button></div></div>
+  <button class="linkbtn" onclick="go('about')">О приложении и источниках</button></main>
+<nav class="bottom-nav" id="bottomNav" aria-label="Основные разделы"><div class="bottom-inner">
+  <button type="button" class="bottom-tab" id="bottom-home" onclick="go('home')" aria-current="page"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path class="door" d="M10 21v-7h4v7"></path></svg><span>Главная</span></button>
+  <button type="button" class="bottom-tab" id="bottom-all" onclick="go('all')"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="3" width="7.3" height="7.3" rx="2"/><rect x="13.7" y="3" width="7.3" height="7.3" rx="2"/><rect x="3" y="13.7" width="7.3" height="7.3" rx="2"/><rect x="13.7" y="13.7" width="7.3" height="7.3" rx="2"/></svg><span>Карточки</span></button>
+  <button type="button" class="bottom-tab" id="bottom-cpr" onclick="go('cpr')"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 21C9 18.5 1.8 14 1.8 8.5a5.4 5.4 0 0 1 10.2-2.6A5.4 5.4 0 0 1 22.2 8.5C22.2 14 15 18.5 12 21Z"/><path class="trace" d="M4.6 11.4h3.8l1.7-3.1 2.6 6.3 1.8-3.2h4.9"/></svg><span>СЛР</span></button>
+  <button type="button" class="bottom-tab" id="bottom-call" onclick="go('call')"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6.5 2.5a2.1 2.1 0 0 1 2 1.4l1.1 3.4a2 2 0 0 1-.5 2l-1.6 1.6a15 15 0 0 0 5.7 5.7l1.6-1.6a2 2 0 0 1 2-.5l3.4 1.1a2.1 2.1 0 0 1 1.4 2v2a2 2 0 0 1-2.2 2C10 20.8 3.2 14 2.5 4.6a2 2 0 0 1 2-2.1Z"/></svg><span>Вызов</span></button>
+</div></nav>
+
+<script>
+// Иконки — простые собственные SVG
+const I={
+ heart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3.1 4.5 6.8 4.5c2 0 3.6 1.1 4.6 2.6.2.3.6.3.8 0 1-1.5 2.6-2.6 4.6-2.6 3.7 0 5.9 3.8 4.4 7.2C19.5 16.4 12 21 12 21z"/></svg>',
+ phone:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
+ chev:'<svg class="chev" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l6 6-6 6"/></svg>',
+ back:'<svg viewBox="0 0 13 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2L2 11l9 9"/></svg>',
+ warn:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.3 3.9 1.8 18.5A2 2 0 0 0 3.5 21.5h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9a1 1 0 0 1 1 1v4a1 1 0 0 1-2 0v-4a1 1 0 0 1 1-1zm0 7.2a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z"/></svg>',
+ check:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.7 7.7-5.5 5.6a1 1 0 0 1-1.4 0l-2.5-2.5a1 1 0 1 1 1.4-1.4l1.8 1.8 4.8-4.9a1 1 0 0 1 1.4 1.4z"/></svg>',
+ bolt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
+ lung:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v8m0 0c-1 2-3 2-4 2M12 11c1 2 3 2 4 2M8 7C5 7 3 12 3 16c0 3 2 4 4 3s2-3 2-6V8m7-1c3 0 5 5 5 9 0 3-2 4-4 3s-2-3-2-6V8"/></svg>',
+ drop:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5S5 10.2 5 15a7 7 0 0 0 14 0c0-4.8-7-12.5-7-12.5z"/></svg>',
+ brain:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h0V4zm6 0a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3V4z"/></svg>',
+ down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v13m-6-6 6 6 6-6"/></svg>',
+ throat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="7" r="3.5"/><path d="M12 11v10M8 21h8"/></svg>',
+ syringe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 2 4 4m-6-2 4 4M14 6l4 4-9 9H5v-4zM5 19l-3 3M10 10l2 2m-5 1 2 2"/></svg>',
+ cube:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>',
+ gauge:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 17a8 8 0 1 1 16 0M12 17l4-5"/></svg>',
+ tooth:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 3C4.5 3 3 5.4 3 8c0 3 1.5 4.5 2 7 .5 3 1 6 2.6 6 1.8 0 1.6-5 4.4-5s2.6 5 4.4 5c1.6 0 2.1-3 2.6-6 .5-2.5 2-4 2-7 0-2.6-1.5-5-4.5-5-1.8 0-3 1-4.5 1S9.3 3 7.5 3z"/></svg>',
+ info:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 5.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6zM13 17h-2v-6h2z"/></svg>',
+ pin:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>',
+ face:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 14.5c1.5 1.8 6.5 1.8 8 0M8.5 9.5h.01M15.5 9.5h.01"/></svg>',
+ wind:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>'
+};
+
+// Клиническое содержание: версия на просмотр, без схем лечения бригады.
+const S = {
+  "anaph": {
+    "t": "Подозрение на анафилаксию",
+    "s": "Отёк, осиплость, одышка, резкая слабость",
+    "ic": "bolt",
+    "c": "--red",
+    "urgent": true,
+    "signs": "Быстро нарастают осиплость, отёк языка/горла, шумный вдох, свистящее дыхание или признаки шока после вероятного аллергена. Крапивница может быть, но её отсутствие не исключает анафилаксию.",
+    "med": "Сразу введите адреналин внутримышечно в переднебоковую поверхность верхней трети бедра. Не ждите сыпи или падения давления.",
+    "team": "Одновременно вызовите 103/112 и принесите противошоковую укладку. Прекратите введение предполагаемого аллергена, не задерживая адреналин.",
+    "key": {
+      "l": "Медработнику · адреналин 1 мг/мл (0,1 %)",
+      "v": "0,01 мг/кг в/м",
+      "n": "Для раствора 1 мг/мл это 0,01 мл/кг. Проверьте концентрацию ампулы.<br><br><b>Максимум за одно введение</b><br>До 6 лет — 0,15 мг (0,15 мл).<br>6–12 лет — 0,3 мг (0,3 мл).<br>Старше 12 лет и взрослые — 0,5 мг (0,5 мл).<br><br>Рассчитайте по массе и не превышайте возрастной предел."
+    },
+    "steps": [
+      "При шоке уложите на спину, приподнимите ноги. Беременную поверните на левый бок. При удушье из-за бронхоспазма или отёка верхних дыхательных путей дайте пациенту сесть. Не позволяйте вставать и ходить.",
+      "Нет улучшения — медработник повторяет в/м дозу не ранее чем через 5 минут после предыдущей. Записать время, дозу и путь введения.",
+      "Следить за сознанием и дыханием. Если пациент не реагирует и не дышит нормально — СЛР и АНД. Даже если стало лучше, передать пациента бригаде для госпитализации."
+    ],
+    "warn": "Антигистаминные и гормоны не заменяют адреналин. В этой карточке только внутримышечное введение.",
+    "handoff": "Что предшествовало реакции, время начала, время и доза каждого введения, изменения дыхания и состояния.",
+    "src": "КР Минздрава России «Анафилактический шок» (2025, ID 263_2), рекомендации 7–16. Предел для подростков — алгоритм анафилаксии в приложении А3.7 к КР Минздрава России (ID 380_3)."
+  },
+  "choke": {
+    "t": "Подавился",
+    "s": "Не может говорить, дышать или эффективно кашлять",
+    "ic": "throat",
+    "c": "--red",
+    "urgent": true,
+    "signs": "При эффективном кашле поощряйте кашель и наблюдайте. Не бейте по спине, пока кашель эффективен.",
+    "team": "При тяжёлой обструкции поручите коллеге немедленно вызвать 103/112. Начинайте помощь, не дожидаясь потери сознания.",
+    "steps": [
+      "У взрослого или ребёнка от 1 года с неэффективным кашлем наклонить вперёд и нанести до 5 ударов между лопатками. Если не помогло — до 5 толчков в живот. Чередовать; прекращать, как только дыхательные пути освободились.",
+      "При поздней беременности или если невозможно обхватить живот — грудные толчки вместо толчков в живот.",
+      "Младенцу до года: до 5 ударов между лопатками, поддерживая голову ниже грудной клетки; затем, если не помогло, до 5 грудных толчков двумя большими пальцами с охватом грудной клетки. Чередовать. Толчки в живот нельзя.",
+      "При потере сознания начать соответствующую возрасту СЛР. У ребёнка и младенца обученный сотрудник начинает с 5 спасательных вдохов. Удалять только видимый предмет, пальцами вслепую не искать.",
+      "После успешных толчков нужен медицинский осмотр. Если предмет мог остаться в дыхательных путях, действовать по карточке «Предмет исчез во рту»."
+    ],
+    "handoff": "Что попало в дыхательные пути, какие приёмы и когда применяли, вышел ли предмет.",
+    "src": "ERC 2025 First Aid и Paediatric Life Support; AHA 2025 Adult Foreign-Body Airway Obstruction."
+  },
+  "chest": {
+    "t": "Боль или давление в груди",
+    "s": "Внезапный дискомфорт, пот, слабость или одышка",
+    "ic": "heart",
+    "c": "--pink",
+    "urgent": true,
+    "signs": "Давление или жжение за грудиной, возможна отдача в руку, челюсть или спину. Могут преобладать одышка, холодный пот, тошнота и слабость.",
+    "team": "При подозрении на острый коронарный синдром вызвать 103/112 сразу. Не ждать 15 минут и не откладывать вызов ради измерений.",
+    "steps": [
+      "Остановить лечение, обеспечить покой и удобное положение. Не оставлять одного.",
+      "Если возможно без задержки, измерить АД и пульс. Лекарства — только по локальному протоколу, универсальной схемы здесь нет.",
+      "Если пациент не отвечает и не дышит нормально — СЛР и АНД."
+    ],
+    "handoff": "Время начала, характер боли, сопутствующие симптомы, известные болезни и уже принятые препараты.",
+    "src": "КР Минздрава России «ОКС без подъёма сегмента ST» (2024); ERC 2025 First Aid."
+  },
+  "stroke": {
+    "t": "Признаки инсульта",
+    "s": "Перекос лица, слабость руки, нарушение речи",
+    "ic": "brain",
+    "c": "--purple",
+    "urgent": true,
+    "signs": "Попросите улыбнуться, поднять обе руки и сказать простую фразу. Внезапный перекос лица, слабость одной руки или нарушение речи — повод вызвать СМП, даже если симптом прошёл.",
+    "team": "103/112 сразу. Не давать еду, воду и таблетки. Не снижать давление самостоятельно.",
+    "steps": [
+      "Записать время начала. Если его никто не видел — время, когда пациента в последний раз видели без симптомов.",
+      "Следить за сознанием и дыханием. Если не отвечает, но дышит нормально — безопасное положение на боку, если нет подозрения на травму; если дыхание ненормальное — СЛР и АНД.",
+      "Проверить глюкозу, если есть чем и это не задерживает вызов."
+    ],
+    "handoff": "Какие признаки заметили, время начала или последний момент без симптомов, глюкоза, если измеряли.",
+    "src": "КР Минздрава России «Ишемический инсульт и транзиторная ишемическая атака», ID 814_1; AHA/ARC 2024 First Aid."
+  },
+  "quincke": {
+    "t": "Отёк губ, языка или горла",
+    "s": "Осиплость, шумное дыхание или нарастающий отёк",
+    "ic": "face",
+    "c": "--orange",
+    "urgent": true,
+    "signs": "Отёк языка/горла, осиплость, шумный вдох и затруднение дыхания опасны независимо от наличия сыпи.",
+    "team": "При отёке языка/горла, нарушении дыхания или быстром нарастании симптомов — 103/112 сразу.",
+    "steps": [
+      "При подозрении на анафилаксию — не задерживать в/м адреналин; открыть соответствующую карточку.",
+      "Изолированный отёк не всегда анафилаксия. При известном наследственном ангиоотёке сообщить СМП и действовать по индивидуальному плану пациента и протоколу клиники.",
+      "Не оставлять одного и следить за дыханием. Нет реакции и нормального дыхания — СЛР и АНД."
+    ],
+    "links": [
+      [
+        "anaph",
+        "Открыть карточку анафилаксии"
+      ]
+    ],
+    "handoff": "Где отёк, как быстро растёт, какие вещества или лекарства предшествовали, есть ли известный ангиоотёк.",
+    "src": "КР Минздрава России «Анафилактический шок» и «Наследственный ангиоотёк»."
+  },
+  "faint": {
+    "t": "Потеря сознания / обморок",
+    "s": "Побледнел, вспотел, перестал отвечать",
+    "ic": "down",
+    "c": "--blue",
+    "signs": "Кратковременной потере сознания могут предшествовать бледность, пот, тошнота или потемнение в глазах. Не считать состояние обмороком до проверки дыхания.",
+    "team": "Проверить реакцию. Если человек не отвечает — сразу вызвать 103/112 и одновременно оценить дыхание, не ждать 1–2 минуты.",
+    "steps": [
+      "Если не отвечает и дыхание отсутствует или ненормальное — немедленно СЛР и АНД.",
+      "Если не отвечает, но нормально дышит — безопасное положение на боку при отсутствии подозрения на травму. Постоянно контролировать дыхание.",
+      "Если быстро полностью пришёл в себя, оставить лёжа, не поднимать резко. Звать СМП при повторной потере сознания, боли в груди, одышке, судорогах, травме или неполном восстановлении."
+    ],
+    "links": [
+      [
+        "response",
+        "Открыть алгоритм «Не отвечает»"
+      ]
+    ],
+    "handoff": "Что было до потери сознания, её длительность, как дышал и насколько восстановился.",
+    "src": "Приказ № 220н; ERC 2025 Adult Basic Life Support и First Aid."
+  },
+  "drop": {
+    "t": "Предмет исчез во рту",
+    "s": "Коронка, инструмент или валик не найдены",
+    "ic": "tooth",
+    "c": "--teal",
+    "urgent": true,
+    "signs": "Предмет потерян во время работы. Свободное дыхание, прекращение кашля или слова «сглотнул» не исключают аспирацию.",
+    "team": "При нарушении дыхания — 103/112 и алгоритм удушья. Если дыхание сохранено, но предмет не найден — срочная медицинская оценка, не плановый снимок.",
+    "steps": [
+      "Остановить лечение. Если кашляет эффективно — дать откашляться, наблюдать.",
+      "Удалить только хорошо видимый и доступный предмет; не извлекать вслепую.",
+      "Не давать еду и питьё до медицинской оценки. Не отпускать без согласованного маршрута. Нормальный снимок сам по себе аспирацию не исключает."
+    ],
+    "links": [
+      [
+        "choke",
+        "Открыть карточку удушья"
+      ]
+    ],
+    "handoff": "Что потеряно, размер и форма, время, кашель или другие признаки, что уже пытались сделать.",
+    "src": "Guy’s and St Thomas’ NHS: Swallowing or breathing in an object during dental treatment; многоцентровое исследование PMCID PMC9258814."
+  },
+  "la": {
+    "t": "Стало плохо после анестетика",
+    "s": "Слабость, отёк, сердцебиение или судороги",
+    "ic": "syringe",
+    "c": "--indigo",
+    "signs": "Бледность, пот и краткое отключение возможны при обмороке. Металлический вкус, звон в ушах, необычная речь, подёргивания, судороги или ухудшение сознания могут говорить о системной токсичности. Осиплость, отёк языка, свистящее дыхание или признаки шока после укола — подозрение на анафилаксию.",
+    "team": "Остановить введение, позвать коллег. При подозрении на системную токсичность, анафилаксию или при ухудшении сознания/дыхания — 103/112 сразу.",
+    "steps": [
+      "При подозрении на анафилаксию действовать по её карточке; не ждать сыпи.",
+      "При судорогах защитить от травмы, не удерживать и ничего не класть в рот. Нет реакции и нормального дыхания — СЛР и АНД.",
+      "Изолированное сердцебиение или тревога могут быть реакцией на инъекцию, но не считать это безопасным при ухудшении, боли в груди или одышке."
+    ],
+    "links": [
+      [
+        "anaph",
+        "Анафилаксия"
+      ],
+      [
+        "faint",
+        "Потеря сознания"
+      ],
+      [
+        "seiz",
+        "Судороги"
+      ]
+    ],
+    "handoff": "Название, концентрация, количество и время введения анестетика; сохранить упаковку или карпулу.",
+    "src": "NHS SPS: Managing reactions to dental local anaesthetic injections; ASRA LAST Checklist."
+  },
+  "panic": {
+    "t": "Тревога и учащённое дыхание",
+    "s": "Страх, покалывание, частое дыхание",
+    "ic": "wind",
+    "c": "--green",
+    "signs": "Тревога и учащённое дыхание не исключают астму, анафилаксию, сердечную или другую неотложную причину.",
+    "team": "Остановить лечение. При ухудшении, выраженной одышке, боли в груди, потере сознания или сомнении в безопасности — 103/112; не ждать.",
+    "steps": [
+      "Если нет тревожных признаков и состояние похоже на привычный панический эпизод, спокойно говорить, помочь перейти на медленное ровное дыхание, наблюдать.",
+      "Не заставлять пить. Не предлагать дышать в пакет. Если симптомы не проходят или возвращаются — нужна медицинская оценка."
+    ],
+    "handoff": "Что предшествовало симптомам, как менялись дыхание и сознание, какие другие признаки есть.",
+    "src": "ANZCOR Guideline 9.2.8."
+  },
+  "hypo": {
+    "t": "Подозрение на гипогликемию",
+    "s": "Пот, дрожь, слабость или необычное поведение",
+    "ic": "cube",
+    "c": "--orange",
+    "signs": "У человека с диабетом или на сахароснижающей терапии внезапно появились потливость, дрожь, спутанность, слабость или необычное поведение.",
+    "team": "Если глотать небезопасно, есть судороги или потеря сознания — ничего в рот и 103/112 сразу.",
+    "steps": [
+      "Если не отвечает, сразу оцените дыхание. Нет нормального дыхания — СЛР и АНД. При нормальном дыхании без подозрения на травму поверните на бок. Следите за дыханием.",
+      "Если есть глюкометр, измерьте глюкозу, не задерживая помощь.",
+      "<b>В сознании и безопасно глотает.</b> Дайте быстрые углеводы. Взрослому — 15 г глюкозы, ребёнку с диабетом — 0,3 г/кг (не более 15 г). Рассчитайте по содержанию глюкозы на этикетке.",
+      "Через 15 минут снова оцените состояние и сахар крови. Если сахар остаётся низким и глотание безопасно, повторите приём. При отсутствии улучшения или ухудшении сразу вызовите 103/112.",
+      "<b>Тяжёлая гипогликемия.</b> Ничего через рот. Сразу 103/112. Оставайтесь рядом, контролируйте сознание и дыхание до приезда бригады."
+    ],
+    "handoff": "Значения глюкозы и время измерений, что дали внутрь и когда, известная терапия диабета.",
+    "src": "КР Минздрава России «Сахарный диабет 1 типа у взрослых» (286_3, раздел 3.6) и «Сахарный диабет 1 типа у детей» (287_3, раздел 7.3). RCUK First Aid 2025."
+  },
+  "asthma": {
+    "t": "Приступ астмы",
+    "s": "Свистящий выдох и затруднение дыхания",
+    "ic": "lung",
+    "c": "--teal",
+    "signs": "Свистящий выдох, трудно говорить. Опасны выраженная одышка, невозможность говорить, синюшность, сонливость, спутанность или исчезновение дыхательных шумов на фоне ухудшения.",
+    "team": "При тяжёлых признаках — 103/112 сразу, не ждать действия ингалятора. При ухудшении или отсутствии эффекта тоже вызвать СМП.",
+    "steps": [
+      "Помочь принять удобное положение, обычно сидя. Помочь воспользоваться своим назначенным ингалятором для снятия приступа; со спейсером, если он имеется и подходит.",
+      "Кислород — по показаниям и протоколу, если есть оборудование и обученный сотрудник. Не задерживать вызов.",
+      "Если появились признаки анафилаксии после вероятного аллергена, перейти к её карточке."
+    ],
+    "links": [
+      [
+        "anaph",
+        "Анафилаксия"
+      ]
+    ],
+    "handoff": "Как быстро ухудшилось дыхание, что и когда применял пациент, был ли эффект.",
+    "src": "КР Минздрава России «Бронхиальная астма», ID 359_3; ERC 2025 First Aid; GINA 2026."
+  },
+  "seiz": {
+    "t": "Судороги",
+    "s": "Не отвечает, напрягся или подёргивается",
+    "ic": "bolt",
+    "c": "--purple",
+    "signs": "Внезапная потеря контакта, напряжение или ритмичные подёргивания.",
+    "team": "103/112 при первом приступе, продолжающемся около 5 минут, повторных судорогах без восстановления, травме, нарушении дыхания или если сознание не восстанавливается.",
+    "steps": [
+      "Отодвинуть инструменты и опасные предметы, подложить мягкое под голову, засечь время.",
+      "Не удерживать и ничего не класть в рот. Не давать пить до полного восстановления.",
+      "После судорог сразу проверить дыхание. Если дышит нормально и не отвечает — на бок при отсутствии подозрения на травму. Нет нормального дыхания — СЛР и АНД."
+    ],
+    "handoff": "Время начала и длительность, повторялся ли приступ, травмы, дыхание и восстановление сознания.",
+    "src": "CDC First Aid for Seizures; ERC 2025 First Aid."
+  },
+  "bp": {
+    "t": "Высокое давление",
+    "s": "Оцените симптомы, а не только значение АД",
+    "ic": "gauge",
+    "c": "--gray",
+    "signs": "Одна высокая цифра АД не определяет гипертоническое неотложное состояние. Важны симптомы поражения органов.",
+    "team": "Боль в груди, выраженная одышка, внезапное нарушение речи, слабость одной стороны или резкая необычная головная боль — 103/112, не ждать повторного измерения.",
+    "steps": [
+      "Без тревожных симптомов остановить плановую манипуляцию, повторно измерить АД после покоя и передать решение врачу по протоколу клиники.",
+      "Не давать дополнительную или пропущенную дозу лекарства автоматически. Порог переноса процедуры — правило клиники, не критерий экстренного состояния."
+    ],
+    "handoff": "Симптомы и время их начала, значения АД и время измерений, известные препараты.",
+    "src": "КР Минздрава России «Артериальная гипертензия у взрослых», ID 62_3."
+  },
+  "bleed": {
+    "t": "Кровотечение из лунки",
+    "s": "Кровь не останавливается после удаления зуба",
+    "ic": "drop",
+    "c": "--red",
+    "signs": "Уточнить, принимает ли пациент антикоагулянты или антиагреганты. Сначала оценить дыхательные пути и общее состояние.",
+    "team": "При обильном неконтролируемом кровотечении, признаках шока или угрозе дыхательным путям — 103/112 сразу, не ждать окончания прижатия.",
+    "steps": [
+      "Пациент в сознании и выполняет команды: плотно прижать марлю к лунке, удерживать непрерывно около 20 минут, не полоскать и не проверять раньше времени.",
+      "Если у стабильного пациента кровит дальше — осмотр стоматолога и местный гемостаз. Не отменять назначенное антитромботическое лечение самостоятельно.",
+      "Не оставлять свободный тампон во рту у пациента без сознания. Проверить дыхание: нормальное — обеспечить проходимость и наблюдать; ненормальное — СЛР и АНД."
+    ],
+    "handoff": "Когда удалили зуб и когда началось кровотечение, что сделано для остановки, какие препараты принимает.",
+    "src": "SDCEP Management of Acute Dental Problems: Post-extraction haemorrhage; ERC 2025 First Aid."
+  }
+};
+const GROUPS=[["Срочные состояния",["anaph","choke","drop","chest","stroke","quincke"]],["После вмешательства и потери сознания",["la","faint","bleed"]],["Другие состояния",["hypo","asthma","seiz","bp","panic"]]];
+
+const $=s=>document.querySelector(s);
+const app=$("#app");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// Наша клиника — хранится только в этом браузере
+const CK="dent-clinic-v1";
+function loadClinic(){try{
+  const c=JSON.parse(localStorage.getItem(CK));
+  if(!c||typeof c!=="object")return {};
+  return Object.fromEntries(["kit","aed","ambu","addr","entry"].filter(k=>typeof c[k]==="string").map(k=>[k,c[k]]));
+}catch(e){return {}}}
+function saveClinic(o){try{localStorage.setItem(CK,JSON.stringify(o))}catch(e){}}
+
+const CALL=`<div class="call"><a class="callb" href="tel:103" aria-label="Позвонить 103, скорая помощь"><span aria-hidden="true">${I.phone}</span>103 <small>скорая</small></a><a class="callb" href="tel:112" aria-label="Позвонить 112, единый номер"><span aria-hidden="true">${I.phone}</span>112 <small>единый</small></a></div>`;
+function callScreen(){
+  setNav("Вызов СМП",true);
+  app.innerHTML=`${dispatch()}
+  <div class="extraLinks"><button type="button" onclick="go('clinic')">Адрес и вход клиники</button></div>`;
+}
+function dispatch(details){
+  const c=loadClinic(), location=[c.addr,c.entry].map(v=>v?.trim()).filter(Boolean).map(esc).join(" · ");
+  return `<div class="dispatch">${CALL}
+    ${location?'<address><b>Адрес и вход:</b> '+location+'</address>':''}
+    <details><summary>Что сказать диспетчеру и бригаде</summary>
+    <p>Адрес, вход и этаж; что произошло и когда; реагирует ли пациент и как дышит; что уже сделали. Если есть свободный коллега, попросите встретить бригаду.</p>
+    ${details?`<p><b>Для этой ситуации:</b> ${esc(details)}</p>`:""}</details></div>`
+}
+const series=steps=>`<div class="group"><ol class="steps">${steps.map(x=>`<li><span>${x}</span></li>`).join("")}</ol></div>`;
+const menuRow=(k,title,sub,icon,color)=>`<button class="row" onclick="go('${k}')">${ico(icon,color)}<span class="rt"><b>${title}</b><span>${sub}</span></span><span aria-hidden="true">${I.chev}</span></button>`;
+
+const ico=(k,c)=>`<span class="ico" aria-hidden="true" style="background:var(${c})">${I[k]}</span>`;
+
+function setNav(title,back){
+  $("#nav").classList.toggle("home",!back);
+  $("#navT").textContent=title||"";
+  $("#navL").innerHTML=back?`<button class="navback" aria-label="Назад" onclick="navBack()">${I.back}</button>`:"";
+}
+
+function clinicSec(){
+  const c=loadClinic(); const rows=[["Адреналин, укладка",c.kit],["АНД",c.aed],["Мешок Амбу, кислород",c.ambu],["Адрес для 103",c.addr],["Вход / этаж",c.entry]].filter(r=>r[1]);
+  if(!rows.length) return `<div class="sec"><p class="sec-h">Где что лежит</p><div class="group"><button class="row" onclick="go('clinic')">${ico("pin","--blue")}<span class="rt"><b>Наша клиника</b><span>Укажите, где адреналин и АНД</span></span>${I.chev}</button></div></div>`;
+  return `<div class="sec"><p class="sec-h">Где что лежит</p><div class="group info">${rows.map(r=>`<div class="frow"><label>${r[0]}</label><b>${esc(r[1])}</b></div>`).join("")}</div><button class="sec-f" style="color:var(--blue);text-align:left;min-height:44px" onclick="go('clinic')">Изменить</button></div>`;
+}
+
+function home(){
+  setNav("",false);
+  app.innerHTML=`
+  <div><div class="brand-row"><img class="brand-mark" src="./apple-touch-icon.png" width="42" height="42" alt="" aria-hidden="true"><h1 class="large">ДентаСпас</h1><button class="brand-info" type="button" aria-label="О приложении и источниках" onclick="go('about')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M11 11.1h1.3v5.1m-1.4 0h2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="7.8" r="1.18" fill="currentColor" stroke="none"/></svg></button></div></div>
+  <p class="sec-f" style="margin:0 0 9px">Для проверки командой. Не утверждено для клинического применения.</p><div class="emergencyActions">
+  <button class="quickAssess" id="homeAssess" type="button" onclick="go('response')"><span class="qa-icon" aria-hidden="true">${I.info}</span><span class="qa-copy"><b>Не отвечает</b><small>Проверить дыхание · взрослый или ребёнок</small></span><span class="qa-arrow" aria-hidden="true">›</span></button>
+  ${t0?"":`<button class="arrest" id="homeCpr" onclick="go('cpr')"><span class="ai" aria-hidden="true">${I.heart}</span><span><b>СЛР и метроном</b><span>Взрослый · 110 уд/мин</span></span></button>`}
+  </div>
+  ${dispatch()}
+  <div class="sec"><p class="sec-h">Начните с того, что видите</p><div class="group">
+  ${menuRow("choke","Подавился","Не может говорить, дышать или эффективно кашлять","throat","--red")}
+  ${menuRow("la","После укола стало плохо","Отёк, осиплость, одышка, обморок или судороги","syringe","--indigo")}
+  ${menuRow("anaph","Подозрение на анафилаксию","Адреналин в/м немедленно; коллега вызывает СМП","bolt","--red")}
+  ${menuRow("all","Другие ситуации","Все 14 карточек, включая боль в груди и инсульт","info","--blue")}
+  </div></div>
+  ${clinicSec()}
+  <button class="linkbtn" onclick="go('about')">О приложении и источниках</button>`;
+}
+function all(){
+  setNav("Все карточки",true);
+  app.innerHTML=`${GROUPS.map(([h,ks])=>`<div class="sec"><p class="sec-h">${h}</p><div class="group">${ks.map(k=>menuRow(k,S[k].t,S[k].s,S[k].ic,S[k].c)).join("")}</div></div>`).join("")}`
+}
+function response(){
+  setNav("Не отвечает",true);
+  app.innerHTML=`
+  <div class="role emergency"><strong>Не теряйте время</strong>Остановите манипуляцию, позовите коллег. Если реакции нет, поручите вызов 103/112 сразу; если вы один — звоните на громкой связи. Пока устанавливается связь, откройте дыхательные пути и оцените дыхание за 10 секунд или быстрее. Приподнимите подбородок и запрокиньте голову, у младенца держите голову в нейтральном положении. Редкие судорожные вздохи — не нормальное дыхание.</div>
+  ${dispatch()}
+  <div class="role"><strong>Нет нормального дыхания</strong>Поручите принести АНД. Немедленно начните СЛР; если вызов ещё не сделан, звоните на громкой связи. Не откладывайте помощь ради приложения.</div>
+  <div class="extraLinks"><button onclick="go('cpr')">СЛР: взрослый · АНД и метроном</button><button onclick="go('pediatric')">СЛР: ребёнок / младенец</button></div>
+  <div class="role"><strong>Нормально дышит, но не отвечает</strong>103/112. Обеспечьте проходимость дыхательных путей; при отсутствии подозрения на травму — на бок. Постоянно проверяйте дыхание. При его ухудшении начните СЛР.</div>`;
+}
+function pediatric(){
+  setNav("СЛР: ребёнок и младенец",true);
+  app.innerHTML=`
+  <div class="role emergency"><strong>Нет реакции и нормального дыхания</strong>Позвать коллег, поручить вызов 103/112 и принести АНД. Не задерживать помощь ради таймера или поиска оборудования.</div>
+  ${series(["Обученный детской СЛР: открыть дыхательные пути, сделать <b>5 начальных вдохов</b>, затем СЛР <b>15:2</b>. Если обучены только взрослой СЛР, следуйте указаниям диспетчера: допустимо 30:2 с начальных вдохов, если умеете их выполнить. Если вдохи выполнить нельзя, начните компрессии.","Нажимайте на нижнюю половину грудины 100–120 раз в минуту. Глубина — не менее трети толщины грудной клетки, у подростка 5–6 см. Не превышайте 6 см. До года обхватите грудную клетку кистями и нажимайте двумя большими пальцами. С года используйте основание одной или двух ладоней.","Подключите АНД, как только он доступен. При массе менее 25 кг включите детский режим, если он предусмотрен. Иначе используйте обычный. При массе менее 25 кг один электрод спереди слева от грудины, второй на спине между лопатками. Следуйте подсказкам аппарата. После анализа или разряда возобновите компрессии по команде АНД."])}
+  ${dispatch()}<details class="srcDetails"><summary>Источник</summary>ERC 2025 Paediatric Life Support.</details>`;
+}
+
+// правка 2026-10: предупреждение при первом запуске — один раз, кнопка СЛР доступна сразу
+const AK="dent-disclaimer-1";
+function seen(){try{return localStorage.getItem(AK)==="1"}catch(e){return false}}
+function markSeen(){try{localStorage.setItem(AK,"1")}catch(e){}}
+function about(first){
+  setNav(first?"":"О приложении",!first);
+  app.innerHTML=`
+  ${first?`<div><h2 class="large">ДентаСпас</h2><p class="lead">Неотложка в кабинете · перед началом работы</p><p class="lead"><strong>Тестовая версия для iOS. Не для клинического применения.</strong></p></div>`:""}
+  ${first ? "" : `<fieldset class="theme-list">
+    <legend class="sec-h">Оформление</legend>
+    <div class="group">
+      ${[
+        ['system','Как в системе','<circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 1 0 18Z"/>'],
+        ['light','Светлая','<circle cx="12" cy="12" r="4.25"/><path d="M12 1.5V4m0 16v2.5M1.5 12H4m16 0h2.5M4.6 4.6l1.8 1.8m11.2 11.2 1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>'],
+        ['dark','Тёмная','<path d="M20.9 14.4A9.2 9.2 0 0 1 9.6 3.1a9.2 9.2 0 1 0 11.3 11.3Z"/>']
+      ].map(([mode,label,symbol])=>`<label class="theme-row">
+        <input type="radio" name="appearance" value="${mode}" ${themeChoice===mode?'checked':''} onchange="selectTheme(this.value)">
+        <svg viewBox="0 0 24 24" aria-hidden="true">${symbol}</svg>
+        <span>${label}</span>
+        <svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 6.5"/></svg>
+      </label>`).join('')}
+    </div>
+    <p id="themeNotice" class="sec-f" role="status" ${themeUnsaved?'':'hidden'}>Не удалось сохранить выбор. Тема действует до перезагрузки страницы.</p>
+  </fieldset>`}
+  <section class="group"><div class="about">
+   <strong>Работа без интернета</strong>
+   <p role="status" id="offlineStatus">${window.offlineText?.() || "Проверка файлов…"}</p>
+   <button class="linkbtn" type="button" style="min-height:44px" onclick="checkOffline()">Проверить ещё раз</button>
+   <p class="src">На iPhone добавьте сайт на экран «Домой» через меню «Поделиться» в Safari. Первый раз откройте его с иконки при подключении к сети и дождитесь готовности здесь. После очистки данных откройте снова с интернетом.</p>
+  </div></section>
+  <div class="group"><div class="about">
+   <p><strong>Версия для проверки. Перед клиническим использованием требуется утверждение клиникой.</strong></p>
+   <p>Справочник для медицинского персонала стоматологической клиники: что делать до приезда скорой помощи.</p>
+   <ul>
+    <li>Не заменяет обучение, клинические рекомендации и приказы вашей клиники.</li>
+    <li>Решение принимает медицинский работник, оказывающий помощь.</li>
+    <li>При угрозе жизни сразу звоните <b>103</b> или <b>112</b>.</li>
+    <li>Данные «Наша клиника» хранятся только на этом телефоне.</li>
+   </ul>
+   <p class="src">Первая помощь и действия команды до СМП. Основа: приказ Минздрава № 220н, клинические рекомендации Минздрава России, ERC 2025. Источник указан в каждой карточке. Версия 1.3.2.</p>
+   <div class="fb"><p>Нашли ошибку или неточность? Напишите:</p>
+    <p><a href="mailto:${MAIL}" id="fbMail">${MAIL}</a></p>
+    <button class="linkbtn" style="align-self:flex-start;min-height:44px" id="cpBtn" onclick="copyMail()">Скопировать адрес</button></div>
+  </div></div>
+  ${first?`<div class="ctl"><button class="btn fill" onclick="accept()">Понятно</button></div>
+  <button class="arrest" onclick="markSeen();go('response')"><span class="ai">${I.heart}</span><span><b>Не отвечает</b><span>Экстренный алгоритм без ожидания</span></span></button>${dispatch()}`:""}`;
+}
+// правка 2026-10: адрес для замечаний — показан текстом, ссылка mailto может не сработать
+const MAIL="smp.spravochnik@mail.ru";
+function ios(action){
+  try{
+    const bridge=window.webkit?.messageHandlers?.dentaSpas;
+    if(bridge){bridge.postMessage(action);return true}
+  }catch(_){}
+  return false
+}
+function copyMail(){
+  const done=()=>{const b=$("#cpBtn"); if(b){b.textContent="Скопировано"; setTimeout(()=>{const x=$("#cpBtn"); if(x) x.textContent="Скопировать адрес"},2000)}};
+  const pick=()=>{try{const r=document.createRange();r.selectNodeContents($("#fbMail"));const s=getSelection();s.removeAllRanges();s.addRange(r)}catch(e){}};
+  if(ios("copy")) {done();return}
+  try{ navigator.clipboard.writeText(MAIL).then(done,pick) }catch(e){ pick() }
+}
+function accept(){ markSeen(); render("home",1) }
+
+const doseEvents=[];
+let clearDoseArmed=0;
+function markDose(){
+  const stamp=new Date();
+  clearDoseArmed=0;doseEvents.push(stamp);
+  paintDoses();
+}
+function undoDose(){clearDoseArmed=0;doseEvents.pop();paintDoses()}
+function clearDoses(){
+  const now=Date.now();
+  if(clearDoseArmed && now-clearDoseArmed<4000){doseEvents.length=0;clearDoseArmed=0;paintDoses();return}
+  clearDoseArmed=now;paintDoses();
+  setTimeout(()=>{if(clearDoseArmed===now){clearDoseArmed=0;paintDoses()}},4000);
+}
+function paintDoses(){
+  const out=$("#doseMarks"), undo=$("#undoDose"), clear=$("#clearDoses");
+  if(out)out.innerHTML=doseEvents.map(x=>`<li>${esc(x.toLocaleTimeString("ru-RU"))}</li>`).join("");
+  if(undo)undo.hidden=doseEvents.length===0;
+  if(clear){clear.hidden=doseEvents.length===0;clear.textContent=clearDoseArmed?"Нажмите ещё раз, чтобы очистить":"Очистить после передачи СМП"}
+}
+function cond(k){
+  const c=S[k]; setNav(c.t,true);
+  app.innerHTML=`
+  
+  ${c.med?`<div class="role emergency"><strong>Медработник</strong>${c.med}</div>`:""}
+  <div class="role ${c.urgent?"emergency":""}"><strong>Команда · что сделать сразу</strong>${c.team}</div>
+  ${c.key?`<div class="key"><div class="k-l">${c.key.l}</div><span class="k-v">${c.key.v}</span><div class="k-n">${c.key.n}</div></div>`:""}
+  ${dispatch(c.handoff)}
+  <div class="group"><div class="signs"><b>Как распознать:</b> ${c.signs}</div></div>
+  ${series(c.steps)}
+  ${c.warn?`<div class="note warn">${I.warn}<span>${c.warn}</span></div>`:""}
+  ${c.links?`<div class="extraLinks">${c.links.map(([id,label])=>`<button onclick="go('${id}')">${label}</button>`).join("")}</div>`:""}
+  ${k==="anaph"?`<div class="role"><strong>Отметки введений</strong>
+    <p class="safety">Отмечайте только после введения. Отметки показывают время, не рассчитывают дозу и не заменяют запись для бригады. После закрытия приложения исчезают.</p>
+    <ol class="doseMarks" id="doseMarks" aria-live="polite"></ol>
+    <div class="ctl doseActions"><button class="btn tint" onclick="markDose()">Отметить введение</button><button class="btn tint" id="undoDose" onclick="undoDose()" hidden>Отменить отметку</button></div><button class="linkbtn" id="clearDoses" onclick="clearDoses()" hidden>Очистить после передачи СМП</button></div>${clinicSec()}`:""}
+  <details class="srcDetails"><summary>Источник</summary>${c.src}</details>`;
+  if(k==="anaph")paintDoses();
+}
+
+function clinic(){
+  const c=loadClinic(); setNav("Наша клиника",true);
+  const f=(id,l,v,p)=>`<div class="frow"><label for="${id}">${l}</label><input id="${id}" value="${esc(v||"")}" placeholder="${p}"></div>`;
+  app.innerHTML=`
+  <div class="sec"><p class="sec-h">Где что лежит</p><div class="group">
+   ${f("f-kit","Адреналин и укладка",c.kit,"Процедурная, шкаф 2")}
+   ${f("f-aed","АНД",c.aed,"Холл у ресепшн")}
+   ${f("f-ambu","Мешок Амбу, кислород",c.ambu,"В укладке")}
+   ${f("f-addr","Адрес для 103/112",c.addr,"Город, улица, дом")}
+   ${f("f-entry","Вход / этаж",c.entry,"Вход со двора, 2 этаж")}
+  </div><p class="sec-f">Сохраняется только на этом телефоне.</p></div>
+  <div class="ctl"><button class="btn fill" onclick="saveForm()">Сохранить</button></div>`;
+}
+function saveForm(){saveClinic({kit:$("#f-kit").value.trim(),aed:$("#f-aed").value.trim(),ambu:$("#f-ambu").value.trim(),addr:$("#f-addr").value.trim(),entry:$("#f-entry").value.trim()});navBack()}
+
+// СЛР: метроном 110/мин, кольцо 2-минутного цикла, общий таймер.
+// правка 2026-10: сеанс СЛР живёт, пока не нажат «Сброс» — не сбрасывается при уходе с экрана;
+// пауза выключает только звук метронома, время идёт; кольцо заполняется к моменту смены;
+// метроном и сигнал смены громче (прямоугольная волна + компрессор).
+let ctx=null,out=null,beatT=null,tickT=null,t0=0,c0=0,beatOn=false,wl=null,swaps=0,lastCue=0,resetArm=0;
+const CIRC=2*Math.PI*54, CYCLE=120;
+function cpr(){
+  setNav("СЛР: взрослый",true);
+  app.innerHTML=`
+  <div class="key"><div class="k-l">Взрослый · нет нормального дыхания</div><span class="k-v">103/112, АНД, компрессии</span><div class="k-n">Начните немедленно. Метроном не нужен, чтобы начать.</div></div>
+  <div class="cprQuick">
+    <button class="btn fill" id="startBtn" onclick="toggleBeat()">Запустить метроном · 110 уд/мин</button>
+    ${CALL}
+  </div>
+  <div class="ringwrap"><div class="ring">
+   <svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle class="bar" id="bar" cx="60" cy="60" r="54" stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}"/></svg>
+   <div class="ring-c"><div class="pulse" id="pulse"></div><div class="v" id="tCyc">2:00</div><div class="l" id="cycL">до смены</div></div>
+  </div></div>
+  <div class="group"><div class="stats">
+   <div class="stat"><div class="v" id="tAll">0:00</div><div class="l">от начала СЛР</div></div>
+   <div class="stat"><div class="v" id="nSw">0</div><div class="l">смен</div></div>
+  </div></div>
+  <div class="ctl">
+   <button class="btn tint" onclick="resetCycle()">Сменились</button>
+   <button class="btn tint" id="resetBtn" onclick="askReset()">Сброс</button>
+  </div>
+  <p class="sec-f">Громкость — кнопками телефона. Пауза выключает метроном, время идёт. Держите приложение открытым: в фоне звуковые сигналы не гарантируются.</p>
+  ${dispatch().replace(CALL,"")}
+  <div class="sec"><p class="sec-h">Как делать</p>${series([
+   "<b>Компрессии:</b> центр груди, нижняя половина грудины, 100–120 в минуту, глубина 5–6 см. Полностью отпускайте давление между компрессиями.",
+   "<b>Обучены и можете вентилировать:</b> 30 компрессий и 2 вдоха. Если не можете — непрерывные компрессии. Минимизируйте паузы.",
+   "<b>АНД:</b> включить и следовать командам. При анализе и разряде никто не касается пациента. Сразу возобновить компрессии по указанию АНД, даже если разряд не рекомендован.",
+   "<b>Смена:</b> по возможности меняйтесь примерно каждые 2 минуты, с минимальной паузой. Таймер не даёт разрешения останавливать компрессии или анализировать ритм."
+  ])}</div>
+  <div class="note warn">${I.warn}<span>Начните компрессии сразу. Для СЛР нужна твёрдая, устойчивая опора. Полностью разложенное кресло подходит, только если на нём можно выполнять эффективные компрессии. Если кресло прогибается или качается и мешает компрессиям, организуйте безопасный перенос на твёрдую поверхность с минимальной паузой.</span></div>
+  <div class="extraLinks"><button onclick="go('pediatric')">Детская СЛР — отдельная карточка</button></div>
+  <details class="srcDetails"><summary>Источник</summary>ERC 2025 Adult Basic Life Support; Resuscitation Council UK, Quality Standards: Primary dental care.</details>`;
+  paint();
+}
+// Звук: общий выход через компрессор, чтобы можно было дать громкость почти до максимума без искажений
+function audio(){
+  if(ctx) return ctx;
+  try{
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-6; comp.knee.value=6; comp.ratio.value=8; comp.attack.value=.001; comp.release.value=.05;
+    out=ctx.createGain(); out.gain.value=1.6;
+    out.connect(comp).connect(ctx.destination);
+  }catch(e){ctx=null}
+  return ctx;
+}
+function tone(freq,at,dur,vol,type){
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0,at); g.gain.linearRampToValueAtTime(vol,at+.004);
+  g.gain.setValueAtTime(vol,at+dur*.6); g.gain.exponentialRampToValueAtTime(.001,at+dur);
+  o.connect(g).connect(out); o.start(at); o.stop(at+dur+.01);
+}
+function click(){
+  if(document.hidden)return;
+  try{ if(ctx) tone(1600,ctx.currentTime,.07,.9,"square") }catch(e){}
+  const p=$("#pulse"); if(p){p.classList.add("on");requestAnimationFrame(()=>requestAnimationFrame(()=>p.classList.remove("on")))}
+}
+// Сигнал смены: три высоких тона + вибрация; повторяется каждые 20 с, пока не нажато «Сменились»
+function alertCue(){
+  try{ if(ctx){const t=ctx.currentTime;[0,.2,.4].forEach(d=>tone(2400,t+d,.14,1,"square"))} }catch(e){}
+  ios("cue")
+}
+const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+// Логика времени — всегда, пока идёт сеанс; экран обновляется, только если открыт
+function tick(){
+  if(!t0) return;
+  const now=Date.now(), due=(now-c0)/1000>=CYCLE;
+  if(due && !document.hidden && now-lastCue>=20000){ lastCue=now; alertCue() }
+  paint();
+}
+function paint(){
+  const ban=$("#cprBanT"); if(ban&&t0) ban.textContent=fmt((Date.now()-t0)/1000);
+  if(!$("#tAll")) return;
+  const b=$("#startBtn"); b.textContent=beatOn?"Пауза метронома":(t0?"Включить метроном":"Запустить метроном · 110 уд/мин");
+  const bar=$("#bar");
+  if(!t0){ $("#tAll").textContent="0:00"; $("#nSw").textContent="0"; $("#tCyc").textContent="2:00"; $("#tCyc").className="v";
+    $("#cycL").textContent="до смены"; bar.style.strokeDashoffset=CIRC; bar.classList.remove("due"); return }
+  const now=Date.now(), el=(now-c0)/1000, due=el>=CYCLE;
+  $("#tAll").textContent=fmt((now-t0)/1000); $("#nSw").textContent=swaps;
+  bar.style.strokeDashoffset=CIRC*(1-Math.min(el,CYCLE)/CYCLE);   // заполняется к смене
+  bar.classList.toggle("due",due);
+  $("#tCyc").textContent=due?"Смена":fmt(Math.ceil(CYCLE-el));
+  $("#tCyc").className="v"+(due?" due":"");
+  $("#cycL").textContent=due?"сменить выполняющего компрессии":"до смены";
+}
+function startSession(){
+  if(t0) return;
+  t0=Date.now(); c0=t0; swaps=0; lastCue=0;
+  tickT=setInterval(tick,250);
+  if(!ios("sessionStart")) requestWakeLock();
+}
+async function requestWakeLock(){
+  if(!t0 || wl || document.hidden || !navigator.wakeLock) return;
+  const session=t0;
+  try{
+    const lock=await navigator.wakeLock.request("screen");
+    if(t0!==session || wl){await lock.release();return}
+    wl=lock;
+    lock.addEventListener("release",()=>{if(wl===lock)wl=null});
+  }catch(_){}
+}
+function resumeAudio(){
+  const a=audio();
+  if(a && a.state!=="running"){
+    try{a.resume().catch(()=>{})}catch(_){}
+  }
+}
+function toggleBeat(){
+  if(beatOn){clearInterval(beatT);beatT=null;beatOn=false;paint();return}
+  startSession();
+  resumeAudio();
+  beatOn=true;click();beatT=setInterval(click,60000/110);paint();
+}
+function onActive(){
+  if(!t0 || document.hidden)return;
+  if(window.webkit?.messageHandlers?.dentaSpas)ios("sessionStart");
+  else requestWakeLock();
+  if(beatOn && ctx && ctx.state!=="running")resumeAudio();
+  tick()
+}
+document.addEventListener("visibilitychange",onActive);
+window.addEventListener("dentActive",onActive);
+function resetCycle(){ if(!t0) return; c0=Date.now(); swaps++; lastCue=0; paint() }
+// Сброс — только повторным нажатием, чтобы не потерять время случайно
+function askReset(){
+  const b=$("#resetBtn"); if(!t0) return;
+  if(Date.now()-resetArm<3000){ endSession(); return }
+  resetArm=Date.now(); b.textContent="Ещё раз — сброс";
+  setTimeout(()=>{ const x=$("#resetBtn"); if(x) x.textContent="Сброс" },3000);
+}
+function endSession(){
+  clearInterval(beatT); clearInterval(tickT); beatT=tickT=null; beatOn=false;
+  t0=0; c0=0; swaps=0; lastCue=0; resetArm=0;
+  if(wl)wl.release().catch(()=>{});wl=null;ios("sessionStop");
+  const r=$("#resetBtn"); if(r) r.textContent="Сброс";
+  paint();
+}
+// Плашка «Идёт СЛР» на других экранах — вернуться одним нажатием
+function cprBanner(){
+  return `<button class="arrest" style="min-height:56px" onclick="go('cpr')"><span class="ai">${I.heart}</span><span><b>Идёт СЛР · <span id="cprBanT">${fmt((Date.now()-t0)/1000)}</span></b><span>Вернуться к таймеру</span></span></button>`;
+}
+
+// Переходы: вперёд — справа, назад — обратно вправо (симметрично).
+// правка 2026-10: каждый экран кладётся в историю, чтобы системная кнопка «Назад» на Android
+// и кнопка браузера возвращали на предыдущий экран, а не закрывали приложение.
+const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+let depth=0,currentView="home";
+function markBottom(v){
+  const key=v==="home"?"home":v==="call"?"call":["response","cpr","pediatric"].includes(v)?"cpr":(v==="all"||Object.hasOwn(S,v))?"all":null;
+  for(const name of ["home","all","cpr","call"]){
+    const button=$("#bottom-"+name);
+    if(!button)continue;
+    if(name===key)button.setAttribute("aria-current","page");
+    else button.removeAttribute("aria-current");
+  }
+}
+function render(v,dir){
+  const views={home,cpr,clinic,all,response,pediatric,call:callScreen,about:()=>about(false)};
+  if(!Object.hasOwn(views,v)&&!Object.hasOwn(S,v))v="home";
+  currentView=v;
+  markBottom(v);
+  if(Object.hasOwn(views,v))views[v]();else if(Object.hasOwn(S,v))cond(v);else home();
+  if(t0 && v!=="cpr") app.insertAdjacentHTML("afterbegin",cprBanner());
+  window.scrollTo(0,0);
+  try{
+    if(dir && !reduce.matches) app.animate([{opacity:.7},{opacity:1}],{duration:140,easing:"ease-out"});
+  }catch(e){}
+}
+function go(v,dir=1){
+  if(v===currentView)return;
+  try{ history.pushState({v,depth:depth+1},""); depth++ }catch(e){}
+  render(v,dir);
+}
+function navBack(){
+  if(depth>0){ try{ history.back(); return }catch(e){} }
+  depth=0; render("home",-1);
+}
+addEventListener("popstate",e=>{
+  const next=Number.isInteger(e.state?.depth)?e.state.depth:0;
+  const dir=next>depth?1:-1;depth=next;render(e.state?.v||"home",dir);
+});
+try{history.replaceState({v:"home",depth:0},"")}catch(_){}
+if(window.ResizeObserver){
+  new ResizeObserver(items=>{
+    document.documentElement.style.setProperty("--bottom-height",Math.ceil(items[0].target.getBoundingClientRect().height)+"px");
+  }).observe($("#bottomNav"));
+}
+render("home",0);
+</script>
+<script>
+// Лёгкий тактильный отклик на нажатия (только в приложении)
+document.addEventListener("click",e=>{
+  if(e.target.closest("button,a")) ios("tap");
+},true);
+</script>
+
+
+<script>
+(() => {
+ let status="Подготовка файлов…";
+ const show=s=>{status=s;const message=document.getElementById('offlineStatus');if(message)message.textContent=s;};
+ const fail=()=>show('Офлайн-доступ не подтверждён. Проверьте подключение и свободное место, затем повторите проверку.');
+ const check=async()=>{
+  if(!('serviceWorker' in navigator) || !isSecureContext || !/^https?:$/.test(location.protocol)){
+    show('Для автономной работы откройте приложение по защищённой ссылке в Safari.');return;
+  }
+  show('Проверка файлов…');
+  let timer=setTimeout(fail,15000);
+  try {
+    const reg=await navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'});
+    const ready=await navigator.serviceWorker.ready;
+    if(!ready.active) throw Error();
+    const channel=new MessageChannel();
+    channel.port1.onmessage=event=>{
+      clearTimeout(timer);
+      channel.port1.close();
+      if(!event.data.complete || !navigator.serviceWorker.controller)return fail();
+      if(event.data.version!=='1.3.2'||reg.waiting)return show('Доступна новая версия. Завершите работу и закройте все окна ДентаСпас, затем откройте приложение снова.');
+      show('Готово к работе без интернета · 1.3.2');
+    };
+    ready.active.postMessage('offline-status',[channel.port2]);
+  }catch{clearTimeout(timer);fail();}
+ };
+ window.checkOffline=check;
+ window.offlineText=()=>status;
+ if('serviceWorker' in navigator){
+   navigator.serviceWorker.addEventListener('controllerchange',check);
+ }
+ addEventListener('load',check);
+ addEventListener('online',check);
+ addEventListener('pageshow',e=>{if(e.persisted)check()});
+})();
+</script>
+
+</body></html>
