@@ -2,8 +2,8 @@
 <html lang="ru"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="dentaspas-version" content="1.3.2">
-<meta name="dentaspas-build" content="home-clean-1">
+<meta name="dentaspas-version" content="1.3.3">
+<meta name="dentaspas-build" content="label-clean-1">
 <meta name="format-detection" content="telephone=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
@@ -741,7 +741,7 @@ function markSeen(){try{localStorage.setItem(AK,"1")}catch(e){}}
 function about(first){
   setNav(first?"":"О приложении",!first);
   app.innerHTML=`
-  ${first?`<div><h2 class="large">ДентаСпас</h2><p class="lead">Неотложка в кабинете · перед началом работы</p><p class="lead"><strong>Тестовая версия для iOS. Не для клинического применения.</strong></p></div>`:""}
+  ${first?`<div><h2 class="large">ДентаСпас</h2><p class="lead">Неотложка в кабинете · перед началом работы</p></div>`:""}
   ${first ? "" : `<fieldset class="theme-list">
     <legend class="sec-h">Оформление</legend>
     <div class="group">
@@ -765,15 +765,14 @@ function about(first){
    <p class="src">На iPhone добавьте сайт на экран «Домой» через меню «Поделиться» в Safari. Первый раз откройте его с иконки при подключении к сети и дождитесь готовности здесь. После очистки данных откройте снова с интернетом.</p>
   </div></section>
   <div class="group"><div class="about">
-   <p><strong>Версия для проверки. Перед клиническим использованием требуется утверждение клиникой.</strong></p>
-   <p>Справочник для медицинского персонала стоматологической клиники: что делать до приезда скорой помощи.</p>
+   <p>Памятка для сотрудников стоматологии: первые действия до приезда скорой помощи.</p>
    <ul>
     <li>Не заменяет обучение, клинические рекомендации и приказы вашей клиники.</li>
     <li>Решение принимает медицинский работник, оказывающий помощь.</li>
     <li>При угрозе жизни сразу звоните <b>103</b> или <b>112</b>.</li>
     <li>Данные «Наша клиника» хранятся только на этом телефоне.</li>
    </ul>
-   <p class="src">Первая помощь и действия команды до СМП. Основа: приказ Минздрава № 220н, клинические рекомендации Минздрава России, ERC 2025. Источник указан в каждой карточке. Версия 1.3.2.</p>
+   <p class="src">Первая помощь и действия команды до СМП. Основа: приказ Минздрава № 220н, клинические рекомендации Минздрава России, ERC 2025. Источник указан в каждой карточке. Версия 1.3.3.</p>
    <div class="fb"><p>Нашли ошибку или неточность? Напишите:</p>
     <p><a href="mailto:${MAIL}" id="fbMail">${MAIL}</a></p>
     <button class="linkbtn" style="align-self:flex-start;min-height:44px" id="cpBtn" onclick="copyMail()">Скопировать адрес</button></div>
@@ -1076,8 +1075,8 @@ document.addEventListener("click",e=>{
       clearTimeout(timer);
       channel.port1.close();
       if(!event.data.complete || !navigator.serviceWorker.controller)return fail();
-      if(event.data.version!=='1.3.2'||reg.waiting)return show('Доступна новая версия. Завершите работу и закройте все окна ДентаСпас, затем откройте приложение снова.');
-      show('Готово к работе без интернета · 1.3.2');
+      if(event.data.version!=='1.3.3'||reg.waiting)return show('Доступна новая версия. Завершите работу и закройте все окна ДентаСпас, затем откройте приложение снова.');
+      show('Готово к работе без интернета · 1.3.3');
     };
     ready.active.postMessage('offline-status',[channel.port2]);
   }catch{clearTimeout(timer);fail();}
