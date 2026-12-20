@@ -3,6 +3,7 @@
 
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="dentaspas-version" content="1.3.2">
+<meta name="dentaspas-build" content="home-clean-1">
 <meta name="format-detection" content="telephone=no">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
@@ -334,7 +335,7 @@ body::before{background:var(--bg);pointer-events:none}
 <div id="nav" class="nav home"><div class="nav-in"><span id="navL"></span><h1 id="navT"></h1><span></span></div></div>
 <main id="app" class="page">
   <div><div class="brand-row"><img class="brand-mark" src="./apple-touch-icon.png" width="42" height="42" alt="" aria-hidden="true"><h1 class="large">ДентаСпас</h1><button class="brand-info" type="button" aria-label="О приложении и источниках" onclick="go('about')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M11 11.1h1.3v5.1m-1.4 0h2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="7.8" r="1.18" fill="currentColor" stroke="none"/></svg></button></div></div>
-  <p class="sec-f" style="margin:0 0 9px">Для проверки командой. Не утверждено для клинического применения.</p><div class="emergencyActions">
+  <div class="emergencyActions">
   <button class="quickAssess" id="homeAssess" type="button" onclick="go('response')"><span class="qa-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 5.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6zM13 17h-2v-6h2z"></path></svg></span><span class="qa-copy"><b>Не отвечает</b><small>Проверить дыхание · взрослый или ребёнок</small></span><span class="qa-arrow" aria-hidden="true">›</span></button>
   <button class="arrest" id="homeCpr" onclick="go('cpr')"><span class="ai" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3.1 4.5 6.8 4.5c2 0 3.6 1.1 4.6 2.6.2.3.6.3.8 0 1-1.5 2.6-2.6 4.6-2.6 3.7 0 5.9 3.8 4.4 7.2C19.5 16.4 12 21 12 21z"></path></svg></span><span><b>СЛР и метроном</b><span>Взрослый · 110 уд/мин</span></span></button>
   </div>
@@ -698,7 +699,7 @@ function home(){
   setNav("",false);
   app.innerHTML=`
   <div><div class="brand-row"><img class="brand-mark" src="./apple-touch-icon.png" width="42" height="42" alt="" aria-hidden="true"><h1 class="large">ДентаСпас</h1><button class="brand-info" type="button" aria-label="О приложении и источниках" onclick="go('about')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9.25"/><path d="M11 11.1h1.3v5.1m-1.4 0h2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="7.8" r="1.18" fill="currentColor" stroke="none"/></svg></button></div></div>
-  <p class="sec-f" style="margin:0 0 9px">Для проверки командой. Не утверждено для клинического применения.</p><div class="emergencyActions">
+  <div class="emergencyActions">
   <button class="quickAssess" id="homeAssess" type="button" onclick="go('response')"><span class="qa-icon" aria-hidden="true">${I.info}</span><span class="qa-copy"><b>Не отвечает</b><small>Проверить дыхание · взрослый или ребёнок</small></span><span class="qa-arrow" aria-hidden="true">›</span></button>
   ${t0?"":`<button class="arrest" id="homeCpr" onclick="go('cpr')"><span class="ai" aria-hidden="true">${I.heart}</span><span><b>СЛР и метроном</b><span>Взрослый · 110 уд/мин</span></span></button>`}
   </div>
