@@ -1,14 +1,14 @@
 'use strict';
-const version = "1.3.4";
+const version = "1.3.5";
 const prefix = 'dentaspas-shell-'+self.registration.scope+'@';
-const current = prefix + version + '-hypo-adults-1';
+const current = prefix + version + '-poster-sync-1';
 const files = ['./','manifest.webmanifest','apple-touch-icon.png','icon-192.png','icon-32.png','icon-512.png'];
 const pathFor = name => new URL(name, self.registration.scope).href;
 const urls = files.map(pathFor);
 async function verified(file) {
   const response = await fetch(pathFor(file),{cache:'reload',credentials:'same-origin'});
   if(!response.ok || response.redirected || response.type!=='basic')throw Error('Asset unavailable');
-  if(file==='./' && !(await response.clone().text()).includes('name="dentaspas-build" content="hypo-adults-1"'))throw Error('Unexpected page');
+  if(file==='./' && !(await response.clone().text()).includes('name="dentaspas-build" content="poster-sync-1"'))throw Error('Unexpected page');
   if(file.endsWith('png') && !(response.headers.get('Content-Type')||'').includes('image/png'))throw Error('Invalid image');
   if(file==='manifest.webmanifest' && (await response.clone().json()).name!=='ДентаСпас')throw Error('Invalid manifest');
   return response;
